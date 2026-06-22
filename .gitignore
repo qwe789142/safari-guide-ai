@@ -1,0 +1,48 @@
+# Environment variables
+.env
+*.env
+!.env.example
+
+# Python
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+.Python
+.venv/
+venv/
+env/
+
+# OS files
+.DS_Store
+Thumbs.db
+
+# IDE / editor
+.vscode/
+.idea/
+
+# Runtime uploads
+visitor_uploads/*
+!visitor_uploads/.gitkeep
+
+verified_dataset/*
+!verified_dataset/.gitkeep
+
+# AI model weights and training outputs
+*.pt
+!models/best.pt
+*.onnx
+*.engine
+runs/
+weights/
+yolo_dataset_staging/
+split_dataset/
+
+# Local binaries
+caddy.exe
+ngrok.exe
+
+# Local database / temporary files
+state.db
+*.sqlite
+*.sqlite3
