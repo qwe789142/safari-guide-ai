@@ -1,0 +1,215 @@
+/* static/style.css */
+body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    margin: 0;
+    padding: 20px;
+    background-color: #f5f7f8;
+    color: #333;
+}
+
+.container {
+    max-width: 500px;
+    margin: 0 auto;
+    background: white;
+    padding: 20px;
+    border-radius: 16px;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
+}
+
+.lang-bar {
+    text-align: right;
+    margin-bottom: 15px;
+}
+
+.lang-dropdown {
+    padding: 6px 12px;
+    border-radius: 8px;
+    border: 1px solid #ccc;
+    font-size: 14px;
+    background-color: white;
+    cursor: pointer;
+}
+
+h1 {
+    text-align: center;
+    color: #2c3e50;
+    font-size: 24px;
+    margin-bottom: 24px;
+}
+
+.upload-btn {
+    display: block;
+    width: 100%;
+    text-align: center;
+    background-color: #2ecc71;
+    color: white;
+    padding: 15px 0;
+    border-radius: 12px;
+    font-size: 18px;
+    font-weight: bold;
+    cursor: pointer;
+    box-shadow: 0 4px 6px rgba(46, 204, 113, 0.2);
+    border: none;
+    margin-bottom: 20px;
+}
+
+#preview {
+    width: 100%;
+    max-height: 300px;
+    object-fit: cover;
+    border-radius: 12px;
+    display: none;
+    margin-bottom: 20px;
+}
+
+.loading {
+    display: none;
+    text-align: center;
+    color: #7f8c8d;
+    font-size: 16px;
+    margin: 20px 0;
+}
+
+.card {
+    display: none;
+    border-left: 5px solid #3498db;
+    background: #ecf0f1;
+    padding: 15px;
+    border-radius: 0 12px 12px 0;
+    margin-bottom: 20px;
+}
+
+.card h2 {
+    margin: 0 0 10px 0;
+    color: #2980b9;
+}
+
+.status-badge {
+    display: inline-block;
+    background: #e67e22;
+    color: white;
+    padding: 3px 8px;
+    border-radius: 6px;
+    font-size: 12px;
+    margin-bottom: 10px;
+}
+
+.save-photo-btn {
+    display: inline-block;
+    color: #3498db;
+    text-decoration: none;
+    font-size: 15px;
+    font-weight: bold;
+    margin-bottom: 10px;
+    cursor: pointer;
+    border: 1px solid #3498db;
+    padding: 6px 12px;
+    border-radius: 6px;
+    background: white;
+    text-align: center;
+}
+
+.save-photo-btn:hover {
+    background-color: #3498db;
+    color: white;
+}
+
+.hint-text {
+    font-size: 12px;
+    color: #95a5a6;
+    margin-bottom: 15px;
+}
+
+.feedback-section {
+    display: none;
+    background: #fff3cd;
+    border: 1px solid #ffeeba;
+    padding: 15px;
+    border-radius: 12px;
+    text-align: center;
+}
+
+.feedback-btn {
+    padding: 10px 20px;
+    border: none;
+    border-radius: 8px;
+    font-size: 14px;
+    font-weight: bold;
+    cursor: pointer;
+    margin: 5px;
+}
+
+.btn-correct {
+    background-color: #2ecc71;
+    color: white;
+}
+
+.btn-wrong {
+    background-color: #e74c3c;
+    color: white;
+}
+
+.correction-box {
+    display: none;
+    margin-top: 10px;
+}
+
+select {
+    width: 100%;
+    padding: 10px;
+    border-radius: 8px;
+    margin-bottom: 10px;
+    font-size: 14px;
+}
+
+/* ==========================================
+   🌟 延伸功能一：多國語言語音導覽控制區樣式
+   ========================================== */
+.tts-control-area {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin: 15px 0;
+    padding: 10px;
+    background-color: #f8f9fa;
+    border-radius: 8px;
+    border-left: 4px solid #2ecc71;
+}
+
+.audio-btn {
+    background: #2ecc71;
+    color: white;
+    border: none;
+    padding: 8px 15px;
+    border-radius: 20px;
+    cursor: pointer;
+    font-weight: bold;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    transition: all 0.2s ease;
+}
+
+.audio-btn:hover {
+    background: #27ae60;
+}
+
+/* 播放語音時的呼吸燈動畫與紅色警告底色 */
+.audio-btn.speaking {
+    background: #e74c3c;
+    animation: pulse 1.5s infinite;
+}
+
+@keyframes pulse {
+    0% {
+        opacity: 1;
+    }
+
+    50% {
+        opacity: 0.7;
+    }
+
+    100% {
+        opacity: 1;
+    }
+}

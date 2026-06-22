@@ -1,0 +1,375 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>智慧生態導覽系統 / Safari Guide AI</title>
+    <link rel="stylesheet" href="/static/style.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+</head>
+
+<body>
+    <div class="container">
+        <div class="lang-bar">
+            <select id="lang-select" class="lang-dropdown" onchange="switchLanguage()">
+                <option value="zh" selected>繁體中文 (ZH)</option>
+                <option value="en">English (EN)</option>
+                <option value="ja">日本語 (JA)</option>
+            </select>
+        </div>
+
+        <h1 id="ui-title">🦁 生態園區智慧導覽</h1>
+        <label for="camera-input" class="upload-btn" id="ui-upload-btn">📷 開啟相機拍照導覽</label>
+        <input type="file" id="camera-input" accept="image/*" capture="environment" style="display: none;">
+        <img id="preview" alt="照片預覽">
+        <div class="loading" id="ui-loading-text">📡 AI 正在分析物種特徵...</div>
+
+        <div class="card" id="result-card">
+            <a id="download-btn" download="safari_photo.jpg" class="save-photo-btn">📥 儲存照片到手機相簿</a>
+            <div class="hint-text" id="ui-hint-text">💡 提示：可長按上方預覽圖選擇儲存。</div>
+
+            <h2 id="animal-name">物種名稱</h2>
+            <div class="status-badge" id="conservation-status">保育等級</div>
+
+            <div class="tts-control-area">
+                <button id="tts-play-btn" class="audio-btn" onclick="toggleTTS()">
+                    <i class="fas fa-volume-up"></i> <span id="ui-tts-btn-text">語音導覽導讀</span>
+                </button>
+                <span id="ui-tts-hint" style="font-size: 12px; color: #7f8c8d;">點擊即可聆聽導覽故事</span>
+            </div>
+
+            <p><strong id="ui-label-scientific">學名：</strong> <em id="scientific-name">Scientific Name</em></p>
+            <p><strong id="ui-label-confidence">AI 信心度：</strong> <span id="confidence-score">0.00%</span></p>
+            <hr style="border: 0; border-top: 1px solid #bdc3c7;">
+            <p id="animal-description">豐富物種導覽內容...</p>
+        </div>
+
+        <div class="feedback-section" id="feedback-area">
+            <p id="ui-feedback-title" style="margin: 0 0 10px 0; font-weight: bold; color: #856404;">💡 導覽內容是否準確？</p>
+            <button id="ui-btn-correct" class="feedback-btn btn-correct" onclick="submitFeedback(true)">🎯 完全正確</button>
+            <button id="ui-btn-wrong" class="feedback-btn btn-wrong" onclick="showCorrection()">❌ 有點誤差</button>
+
+            <div class="correction-box" id="correction-box">
+                <p id="ui-correction-hint" style="font-size: 14px; color: #7f8c8d;">請幫忙選擇正確的動物：</p>
+
+                <select id="user-correction-select"></select>
+
+                <button id="ui-btn-submit-correction" class="feedback-btn" style="background: #34495e; color: white;"
+                    onclick="submitFeedback(false)">送出修正</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const BACKEND_URL = window.location.origin;
+
+        // 🌟 重構字典：加入 12 種物種在前端回報選單中對應的多國語言顯示名稱
+        const i18n = {
+            zh: {
+                title: "🦁 生態園區智慧導覽", uploadBtn: "📷 開啟相機拍照導覽", loadingText: "📡 AI 正在分析物種特徵...",
+                downloadBtn: "📥 儲存照片到手機相簿", hintText: "💡 提示：可長按上方預覽圖選擇儲存。", labelScientific: "學名：",
+                labelConfidence: "AI 信心度：", feedbackTitle: "💡 導覽內容是否準確？", btnCorrect: "🎯 完全正確",
+                btnWrong: "❌ 有點誤差", correctionHint: "請幫忙選擇正確的動物：", btnSubmitCorrection: "送出修正",
+                alertNetError: "網路連線失敗！", labelStatus: "保育等級：", alertFormError: "錯誤",
+                ttsPlay: "語音導覽導讀", ttsStop: "停止語音播放", ttsHint: "點擊聆聽道地中文導讀",
+                // 🔍 物種下拉選單繁中對齊
+                animals: {
+                    other: "其他 (非已知生物或環境雜訊)", butterfly: "蝴蝶", cat: "家貓", cow: "乳牛",
+                    dog: "家犬", elephant: "非洲象", hen: "母雞", horse: "馬",
+                    monkey: "猴子", panda: "大熊貓", sheep: "綿羊", spider: "蜘蛛", squirrel: "松鼠"
+                }
+            },
+            en: {
+                title: "🦁 Safari Smart AI Guide", uploadBtn: "📷 Open Camera & Take Photo", loadingText: "📡 AI is analyzing features...",
+                downloadBtn: "📥 Save Photo to Album", hintText: "💡 Hint: Long-press image to save.", labelScientific: "Scientific Name: ",
+                labelConfidence: "AI Confidence: ", feedbackTitle: "💡 Is this guide accurate?", btnCorrect: "🎯 Perfect",
+                btnWrong: "❌ Incorrect", correctionHint: "Please select the correct animal:", btnSubmitCorrection: "Submit Correction",
+                alertNetError: "Network connection failed!", labelStatus: "Status: ", alertFormError: "Error",
+                ttsPlay: "Audio Tour Guide", ttsStop: "Stop Audio", ttsHint: "Listen to English narration",
+                // 🔍 物種下拉選單英文對齊
+                animals: {
+                    other: "Other (Non-target noise / background)", butterfly: "Butterfly", cat: "Cat", cow: "Cow",
+                    dog: "Dog", elephant: "Elephant", hen: "Hen", horse: "Horse",
+                    monkey: "Monkey", panda: "Giant Panda", sheep: "Sheep", spider: "Spider", squirrel: "Squirrel"
+                }
+            },
+            ja: {
+                title: "🦁 生態園区スマートガイド", uploadBtn: "📷 カメラを起動してガイド", loadingText: "📡 AIが物種特徴を分析中...",
+                downloadBtn: "📥 写真をアルバムに保存", hintText: "💡 ヒント：画像を長押しして保存できます。", labelScientific: "学名：",
+                labelConfidence: "AI確信度：", feedbackTitle: "💡 ガイド内容は正確ですか？", btnCorrect: "🎯 完全に正確",
+                btnWrong: "❌ 誤りがあります", correctionHint: "正しい動物を選択してください：", btnSubmitCorrection: "修正を送信",
+                alertNetError: "ネットワーク接続に失敗しました！", labelStatus: "保護等級：", alertFormError: "エラー",
+                ttsPlay: "音声ガイドを聴く", ttsStop: "音声再生を停止", ttsHint: "日本語の解説アナウンス",
+                // 🔍 物種下拉選單日文對齊
+                animals: {
+                    other: "その他 (環境ノイズ / 対象外の画像)", butterfly: "チョウ (蝴蝶)", cat: "イエネコ (家猫)", cow: "乳牛 (ウシ)",
+                    dog: "イヌ (家犬)", elephant: "アフリカゾウ (象)", hen: "メンドリ (母鶏)", horse: "ウマ (馬)",
+                    monkey: "サル (猿)", panda: "ジャイアントパンダ", sheep: "ヒツジ (綿羊)", spider: "クモ (蜘蛛)", squirrel: "リス (松鼠)"
+                }
+            }
+        };
+
+        let currentTempFilePath = "";
+        let currentPredictedClass = "";
+        let synth = window.speechSynthesis;
+        let currentUtterance = null;
+
+        const cameraInput = document.getElementById('camera-input');
+        const preview = document.getElementById('preview');
+        const loadingText = document.getElementById('ui-loading-text');
+        const resultCard = document.getElementById('result-card');
+        const feedbackArea = document.getElementById('feedback-area');
+        const downloadBtn = document.getElementById('download-btn');
+        const langSelect = document.getElementById('lang-select');
+        const correctionSelect = document.getElementById('user-correction-select'); // 修正下拉選單節點
+
+        const ttsPlayBtn = document.getElementById('tts-play-btn');
+        const ttsBtnText = document.getElementById('ui-tts-btn-text');
+        const ttsHint = document.getElementById('ui-tts-hint');
+
+        function switchLanguage() {
+            const dict = i18n[langSelect.value];
+            document.getElementById('ui-title').innerText = dict.title;
+            document.getElementById('ui-upload-btn').innerText = dict.uploadBtn;
+            document.getElementById('ui-loading-text').innerText = dict.loadingText;
+            downloadBtn.innerText = dict.downloadBtn;
+            document.getElementById('ui-hint-text').innerText = dict.hintText;
+            document.getElementById('ui-label-scientific').innerText = dict.labelScientific;
+            document.getElementById('ui-label-confidence').innerText = dict.labelConfidence;
+            document.getElementById('ui-feedback-title').innerText = dict.feedbackTitle;
+            document.getElementById('ui-btn-correct').innerText = dict.btnCorrect;
+            document.getElementById('ui-btn-wrong').innerText = dict.btnWrong;
+            document.getElementById('ui-correction-hint').innerText = dict.correctionHint;
+            document.getElementById('ui-btn-submit-correction').innerText = dict.btnSubmitCorrection;
+
+            if (synth && synth.speaking) {
+                ttsBtnText.innerText = dict.ttsStop;
+            } else {
+                ttsBtnText.innerText = dict.ttsPlay;
+            }
+            ttsHint.innerText = dict.ttsHint;
+
+            document.documentElement.lang = langSelect.value === 'zh' ? 'zh-TW' : langSelect.value;
+
+            // 🌟 核心關鍵修正點：每次切換語言時，清除舊下拉選單，並根據新語系重新動態繪製 Option 內容
+            const previousSelectedValue = correctionSelect.value || "other"; // 記住上一次選的，避免切換語言重置
+            correctionSelect.innerHTML = "";
+
+            for (const [engKey, localizedName] of Object.entries(dict.animals)) {
+                const opt = document.createElement('option');
+                opt.value = engKey;
+                opt.innerText = localizedName;
+                if (engKey === previousSelectedValue) {
+                    opt.selected = true;
+                }
+                correctionSelect.appendChild(opt);
+            }
+
+            const descElem = document.getElementById('animal-description');
+            if (descElem && descElem.innerText !== "豐富物種導覽內容..." && descElem.innerText !== "豐富物種導覽內容" && descElem.innerText !== "") {
+                stopSpeaking();
+
+                if (langSelect.value === 'ja') {
+                    descElem.innerText = "⚠️ 選択した言語の解説を読み込むには、もう一度撮影または写真をアップロードしてください。";
+                } else if (langSelect.value === 'en') {
+                    descElem.innerText = "⚠️ Please re-take or upload the photo to load the English description.";
+                } else {
+                    descElem.innerText = "⚠️ 請重新拍照或上傳照片以載入繁體中文導覽文案。";
+                }
+            }
+        }
+
+        // 多國語言語音播放核心
+        function toggleTTS() {
+            if (!synth) {
+                alert("抱歉，您的手機瀏覽器不支援語音導讀功能。");
+                return;
+            }
+
+            if (synth.speaking) {
+                stopSpeaking();
+                return;
+            }
+
+            const textToSpeak = document.getElementById('animal-description').innerText;
+            if (!textToSpeak || textToSpeak.startsWith("⚠️") || textToSpeak === "豐富物種導覽內容...") return;
+
+            currentUtterance = new SpeechSynthesisUtterance(textToSpeak);
+            const currentLang = langSelect.value;
+
+            const voices = synth.getVoices();
+            let selectedVoice = null;
+
+            if (currentLang === 'zh') {
+                currentUtterance.lang = 'zh-TW';
+                selectedVoice = voices.find(v => v.lang.includes('zh-TW') || v.lang.includes('zh-HK') || v.lang.includes('zh-CN'));
+            } else if (currentLang === 'ja') {
+                currentUtterance.lang = 'ja-JP';
+                selectedVoice = voices.find(v => v.lang.includes('ja-JP') || v.lang.startsWith('ja'));
+            } else {
+                currentUtterance.lang = 'en-US';
+                selectedVoice = voices.find(v => v.lang.includes('en-US') || v.lang.includes('en-GB') || v.lang.startsWith('en'));
+            }
+
+            if (selectedVoice) {
+                currentUtterance.voice = selectedVoice;
+                console.log(`成功綁定語音包: ${selectedVoice.name} (${selectedVoice.lang})`);
+            } else {
+                console.warn(`未偵測到 ${currentLang} 語音包，改用系統預設聲音代唸。`);
+            }
+
+            currentUtterance.rate = 0.95;
+            currentUtterance.pitch = 1.0;
+
+            currentUtterance.onstart = function () {
+                ttsPlayBtn.classList.add('speaking');
+                ttsPlayBtn.innerHTML = `<i class="fas fa-stop"></i> <span id="ui-tts-btn-text">${i18n[currentLang].ttsStop}</span>`;
+            };
+
+            currentUtterance.onend = function () {
+                stopSpeaking();
+            };
+
+            currentUtterance.onerror = function () {
+                stopSpeaking();
+            };
+
+            synth.speak(currentUtterance);
+        }
+
+        function stopSpeaking() {
+            if (synth) {
+                synth.cancel();
+            }
+            const currentLang = langSelect.value;
+            ttsPlayBtn.classList.remove('speaking');
+            ttsPlayBtn.innerHTML = `<i class="fas fa-volume-up"></i> <span id="ui-tts-btn-text">${i18n[currentLang].ttsPlay}</span>`;
+        }
+
+        if (synth && synth.onvoiceschanged !== undefined) {
+            synth.onvoiceschanged = function () {
+                console.log("裝置語音包動態加載完畢，可用數量:", synth.getVoices().length);
+            };
+        }
+
+        cameraInput.addEventListener('change', function (e) {
+            const file = e.target.files[0];
+            if (!file) return;
+
+            stopSpeaking();
+
+            preview.src = URL.createObjectURL(file);
+            preview.style.display = 'block';
+            loadingText.style.display = 'block';
+            resultCard.style.display = 'none';
+            feedbackArea.style.display = 'none';
+            document.getElementById('correction-box').style.display = 'none';
+
+            const reader = new FileReader();
+            reader.readAsDataURL(file);
+            reader.onload = function (event) {
+                const img = new Image();
+                img.src = event.target.result;
+                img.onload = function () {
+                    const MAX_WIDTH = 1000;
+                    const MAX_HEIGHT = 1000;
+                    let width = img.width;
+                    let height = img.height;
+
+                    if (width > height) {
+                        if (width > MAX_WIDTH) {
+                            height *= MAX_WIDTH / width;
+                            width = MAX_WIDTH;
+                        }
+                    } else {
+                        if (height > MAX_HEIGHT) {
+                            width *= MAX_HEIGHT / height;
+                            height = MAX_HEIGHT;
+                        }
+                    }
+
+                    const canvas = document.createElement('canvas');
+                    canvas.width = width;
+                    canvas.height = height;
+                    const ctx = canvas.getContext('2d');
+                    ctx.drawImage(img, 0, 0, width, height);
+
+                    canvas.toBlob(async function (blob) {
+                        const selectedLang = langSelect.value;
+                        const formData = new FormData();
+
+                        formData.append("file", blob, "compressed_safari_photo.jpg");
+
+                        try {
+                            const response = await fetch(`${BACKEND_URL}/predict?lang=${selectedLang}`, {
+                                method: 'POST',
+                                body: formData
+                            });
+
+                            const data = await response.json();
+                            loadingText.style.display = 'none';
+
+                            if (data.status === "success") {
+                                currentTempFilePath = data.temp_file_path;
+                                currentPredictedClass = data.animal_eng;
+                                downloadBtn.href = `${BACKEND_URL}/download/${data.image_filename}`;
+
+                                const statusLabel = i18n[selectedLang].labelStatus;
+
+                                document.getElementById('animal-name').innerText = data.guide.display_name + " (" + data.animal_eng + ")";
+
+                                const conservationStatus = data.guide.status ? data.guide.status : "N/A";
+                                document.getElementById('conservation-status').innerText = statusLabel + conservationStatus;
+
+                                document.getElementById('scientific-name').innerText = data.guide.scientific_name;
+                                document.getElementById('confidence-score').innerText = data.confidence;
+                                document.getElementById('animal-description').innerText = data.guide.description;
+
+                                resultCard.style.display = 'block';
+                                feedbackArea.style.display = 'block';
+                            } else {
+                                alert(data.message);
+                            }
+                        } catch (error) {
+                            loadingText.style.display = 'none';
+                            alert(i18n[selectedLang].alertNetError);
+                        }
+                    }, 'image/jpeg', 0.7);
+                };
+            };
+        });
+
+        // 顯示修正區塊
+        function showCorrection() {
+            document.getElementById('correction-box').style.display = 'block';
+        }
+
+        // 送出回饋
+        async function submitFeedback(isCorrect) {
+            const selectedLang = langSelect.value;
+            const formData = new FormData();
+            formData.append("file_path", currentTempFilePath);
+            formData.append("predicted_class", currentPredictedClass);
+            formData.append("is_correct", isCorrect);
+
+            if (!isCorrect) {
+                formData.append("user_corrected_class", correctionSelect.value); // 抓取修正後的選單值
+            }
+
+            try {
+                const response = await fetch(`${BACKEND_URL}/feedback`, { method: 'POST', body: formData });
+                const data = await response.json();
+                alert(data.message);
+                feedbackArea.style.display = 'none';
+            } catch (error) {
+                alert(i18n[selectedLang].alertFormError);
+            }
+        }
+
+        // 網頁初始啟動時，先調用一次進行選單繪製與對齊
+        switchLanguage();
+    </script>
+</body>
+
+</html>

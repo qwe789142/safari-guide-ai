@@ -1,0 +1,4 @@
+:7999 {
+    reverse_proxy /admin* localhost:8501
+    reverse_proxy * localhost:8000
+}
